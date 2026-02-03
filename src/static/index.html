@@ -486,9 +486,26 @@
                         <input type="text" class="form-input" id="noteTitle" placeholder="Enter note title...">
                     </div>
 
+
                     <div class="form-group">
                         <label class="form-label" for="noteContent">Content</label>
                         <textarea class="form-textarea" id="noteContent" placeholder="Start writing your note..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="noteTags">Tags (comma-separated)</label>
+                        <input type="text" class="form-input" id="noteTags" placeholder="e.g. work, personal, urgent">
+                    </div>
+
+                    <div class="form-group" style="flex-direction: row; gap: 10px; align-items: center;">
+                        <div style="flex:1;">
+                            <label class="form-label" for="noteEventDate">Event date</label>
+                            <input type="date" class="form-input" id="noteEventDate">
+                        </div>
+                        <div style="flex:1;">
+                            <label class="form-label" for="noteEventTime">Event time</label>
+                            <input type="time" class="form-input" id="noteEventTime">
+                        </div>
                     </div>
 
                     <div class="form-group" style="flex-direction: row; align-items: center; gap: 10px;">
@@ -619,9 +636,12 @@
                 this.currentNote = note;
                 this.showEditor();
                 this.renderNotesList(); // Re-render to update active state
-                
+
                 document.getElementById('noteTitle').value = note.title || '';
                 document.getElementById('noteContent').value = note.content || '';
+                document.getElementById('noteTags').value = note.tags || '';
+                document.getElementById('noteEventDate').value = note.event_date || '';
+                document.getElementById('noteEventTime').value = note.event_time || '';
                 document.getElementById('editorTitle').textContent = note.title || 'Untitled Note';
             }
 
@@ -630,16 +650,22 @@
                     id: null,
                     title: '',
                     content: '',
+                    tags: '',
+                    event_date: '',
+                    event_time: '',
                     created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString()
                 };
-                
+
                 this.showEditor();
                 document.getElementById('noteTitle').value = '';
                 document.getElementById('noteContent').value = '';
+                document.getElementById('noteTags').value = '';
+                document.getElementById('noteEventDate').value = '';
+                document.getElementById('noteEventTime').value = '';
                 document.getElementById('editorTitle').textContent = 'New Note';
                 document.getElementById('noteTitle').focus();
-                
+
                 // Remove active state from all notes
                 document.querySelectorAll('.note-item').forEach(item => {
                     item.classList.remove('active');
@@ -678,6 +704,9 @@
 
                 const title = document.getElementById('noteTitle').value.trim();
                 const content = document.getElementById('noteContent').value.trim();
+                const tags = document.getElementById('noteTags').value.trim();
+                const event_date = document.getElementById('noteEventDate').value;
+                const event_time = document.getElementById('noteEventTime').value;
 
                 if (!title && !content) {
                     if (!isAutoSave) {
@@ -689,7 +718,10 @@
                 try {
                     const noteData = {
                         title: title || 'Untitled',
-                        content: content
+                        content: content,
+                        tags: tags,
+                        event_date: event_date || null,
+                        event_time: event_time || null
                     };
 
                     let response;
@@ -713,7 +745,7 @@
 
                     const savedNote = await response.json();
                     this.currentNote = savedNote;
-                    
+
                     // Update notes list
                     const existingIndex = this.notes.findIndex(n => n.id === savedNote.id);
                     if (existingIndex >= 0) {
@@ -721,10 +753,10 @@
                     } else {
                         this.notes.unshift(savedNote);
                     }
-                    
+
                     this.renderNotesList();
                     document.getElementById('editorTitle').textContent = savedNote.title;
-                    
+
                     if (!isAutoSave) {
                         this.showMessage('Note saved successfully!', 'success');
                     }
