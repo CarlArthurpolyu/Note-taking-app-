@@ -3,12 +3,13 @@ import sys
 # DON'T CHANGE THIS !!!
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from flask import Flask, send_from_directory
+from flask import Flask, send_from_directory, request, jsonify
 from flask_cors import CORS
 from src.models.user import db
 from src.routes.user import user_bp
 from src.routes.note import note_bp
 from src.models.note import Note
+from src.llm import translate_text
 
 app = Flask(__name__, static_folder=os.path.join(os.path.dirname(__file__), 'static'))
 app.config['SECRET_KEY'] = 'asdf#FGSgvasgf$5$WGT'
@@ -20,6 +21,18 @@ CORS(app)
 app.register_blueprint(user_bp, url_prefix='/api')
 app.register_blueprint(note_bp, url_prefix='/api')
 # configure database to use repository-root `database/app.db`
+@app.route('/api/translate', methods=['POST'])
+def translate():
+    data = request.json
+    text = data.get('text')
+    target_language = data.get('target_language')
+    if not text or not target_language:
+        return jsonify({'error': 'Missing text or target_language'}), 400
+    try:
+        translated = translate_text(text, target_language)
+        return jsonify({'translated': translated})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 ROOT_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 DB_PATH = os.path.join(ROOT_DIR, 'database', 'app.db')
 # ensure database directory exists

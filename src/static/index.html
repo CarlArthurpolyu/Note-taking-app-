@@ -479,6 +479,7 @@
 
                 <div id="messageArea"></div>
 
+
                 <div id="editorForm" style="display: none;">
                     <div class="form-group">
                         <label class="form-label" for="noteTitle">Title</label>
@@ -488,6 +489,21 @@
                     <div class="form-group">
                         <label class="form-label" for="noteContent">Content</label>
                         <textarea class="form-textarea" id="noteContent" placeholder="Start writing your note..."></textarea>
+                    </div>
+
+                    <div class="form-group" style="flex-direction: row; align-items: center; gap: 10px;">
+                        <label class="form-label" for="translateLanguage" style="margin-bottom:0;">Translate to:</label>
+                        <select id="translateLanguage" class="form-input" style="width:auto;max-width:200px;">
+                            <option value="Spanish">Spanish</option>
+                            <option value="French">French</option>
+                            <option value="German">German</option>
+                            <option value="Chinese">Chinese</option>
+                            <option value="Japanese">Japanese</option>
+                            <option value="Korean">Korean</option>
+                            <option value="Italian">Italian</option>
+                            <option value="Russian">Russian</option>
+                        </select>
+                        <button class="btn" id="translateBtn" type="button">🌐 Translate</button>
                     </div>
                 </div>
 
@@ -506,6 +522,31 @@
                 this.currentNote = null;
                 this.isLoading = false;
                 this.init();
+                document.getElementById('translateBtn').addEventListener('click', async () => {
+                    const content = document.getElementById('noteContent').value;
+                    const lang = document.getElementById('translateLanguage').value;
+                    if (!content) {
+                        this.showMessage('Nothing to translate!', 'error');
+                        return;
+                    }
+                    this.showMessage('Translating...', 'loading');
+                    try {
+                        const res = await fetch('/api/translate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ text: content, target_language: lang })
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.translated) {
+                            document.getElementById('noteContent').value = data.translated;
+                            this.showMessage('Translation complete!', 'success');
+                        } else {
+                            this.showMessage(data.error || 'Translation failed', 'error');
+                        }
+                    } catch (e) {
+                        this.showMessage('Translation error: ' + e, 'error');
+                    }
+                });
             }
 
             async init() {
